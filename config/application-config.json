@@ -1,0 +1,16 @@
+{
+  "log_level": "info",
+  "document_server_url": "http://192.168.1.230:8080",
+  "llm_agent": "Api",
+  "llm_model": "gpt-oss-120b",
+  "llm_token_file": "/home/lzuccarelli/.cerebras/token",
+  "llm_url": "https://api.cerebras.ai/v1/chat/completions",
+  "gmail_token_file": "/home/lzuccarelli/.gmail/token",
+  "gmail_user": "luigizuccarelli@gmail.com",
+  "serpapi_token_file": "/home/lzuccarelli/.serpapi/token",
+  "serpapi_engine": "google_light",
+  "serpapi_url": "https://serpapi.com/search",
+  "typesafe_ai_url": "https://api.typesafe.ai/v1/systemone",
+  "typesafe_ai_token_file": "/home/lzuccarelli/.typesafe_ai/token",
+  "deepgram_token_file": "/home/lzuccarelli/.deepgram/token"
+}
