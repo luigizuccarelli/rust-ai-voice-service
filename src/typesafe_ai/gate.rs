@@ -423,6 +423,49 @@ mod tests {
     }
 
     #[test]
+    fn executes_a_generic_create_with_free_text_verbatim() {
+        for prompt in [
+            "/generic create a simple rust program that converts json to markdown",
+            "/generic create could you write a bash script to back up a directory",
+            "/generic create a python cli tool that counts words",
+        ] {
+            let request_text = prompt.strip_prefix("/generic create ").unwrap();
+            assert_eq!(
+                decide(&clear(), prompt),
+                Decision::Execute(request(
+                    Route::Generic,
+                    Action::Create,
+                    &[("query", request_text)]
+                ))
+            );
+        }
+    }
+
+    #[test]
+    fn infers_generic_create_from_natural_language() {
+        let mut answers = clear();
+        answers.insert("route".to_string(), choice("generic", 0.9));
+        answers.insert("action".to_string(), choice("create", 0.9));
+        let prompt = "could you create a simple rust program that converts json to markdown";
+        assert_eq!(
+            decide(&answers, prompt),
+            Decision::Execute(request(
+                Route::Generic,
+                Action::Create,
+                &[("query", prompt)]
+            ))
+        );
+    }
+
+    #[test]
+    fn confirms_a_create_with_a_missing_parameter() {
+        assert!(matches!(
+            decide(&clear(), "/generic create"),
+            Decision::Confirm { .. }
+        ));
+    }
+
+    #[test]
     fn adds_the_cron_expression_to_a_cron_set() {
         let mut answers = clear();
         answers.insert("cron_expression".to_string(), text("30 13 * * *"));

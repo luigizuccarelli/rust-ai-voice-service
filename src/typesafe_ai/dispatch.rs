@@ -78,6 +78,13 @@ impl FunctionCallIntefrace for FunctionCall {
                     let model = self.config.llm_model.clone();
                     LlmOpenApi::run(query, url, token, model).await?
                 }
+                Action::Create => {
+                    let query = parameters.get("query").cloned().unwrap_or_default();
+                    let url = self.config.llm_url.clone();
+                    let token = self.config.llm_token.clone();
+                    let model = self.config.llm_model.clone();
+                    LlmOpenApi::run(create_program_prompt(&query), url, token, model).await?
+                }
                 Action::Execute => temp_stub(route, action, parameters),
                 _ => "action not allowed".to_string(),
             },
@@ -106,6 +113,18 @@ fn document_payload(action: Action, parameters: &BTreeMap<String, String>) -> St
     format!("document {action} {value}")
 }
 
+/// Build the LLM instruction for `generic`/`create`. The request itself
+/// determines the language (Rust, Bash, Python, or any other); no language is
+/// assumed here.
+fn create_program_prompt(request: &str) -> String {
+    format!(
+        "Create a complete, self-contained program or script for the request below. \
+         Use the programming language requested in the request (for example Rust, Bash, \
+         Python, or any other language); do not default to a different language. \
+         Return only the complete source code with no extra explanation.\n<<<{request}>>>"
+    )
+}
+
 /// The parameter a route/action pair cannot run without. Route-specific
 /// defaults (e.g. the Gmail `label` default of `inbox`) are already applied by
 /// the parser and are therefore not required here.
@@ -115,7 +134,7 @@ fn missing_parameter(
     parameters: &BTreeMap<String, String>,
 ) -> Option<&'static str> {
     let required = match (route, action) {
-        (Route::ApiSearch, _) | (Route::Generic, Action::Query) => "query",
+        (Route::ApiSearch, _) | (Route::Generic, Action::Query | Action::Create) => "query",
         (Route::Document, Action::Query) => "query",
         (Route::Document, _) => "path",
         (Route::Gpio, _) => "pin",
@@ -185,6 +204,28 @@ mod tests {
             missing_parameter(Route::Document, Action::Read, &query),
             Some("path")
         );
+    }
+
+    #[test]
+    fn generic_create_requires_the_free_text_request() {
+        let query = BTreeMap::from([("query".into(), "create a rust program".into())]);
+        assert_eq!(
+            missing_parameter(Route::Generic, Action::Create, &query),
+            None
+        );
+        assert_eq!(
+            missing_parameter(Route::Generic, Action::Create, &BTreeMap::new()),
+            Some("query")
+        );
+    }
+
+    #[test]
+    fn create_program_prompt_is_language_agnostic() {
+        let request = "could you create a simple rust program that converts json to markdown";
+        let prompt = create_program_prompt(request);
+        assert!(prompt.contains(request));
+        assert!(prompt.contains("Rust, Bash"));
+        assert!(prompt.contains("any other language"));
     }
 
     #[test]

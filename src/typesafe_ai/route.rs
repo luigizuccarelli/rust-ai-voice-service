@@ -44,10 +44,17 @@ impl Route {
     }
 
     /// Match a route token case-insensitively. A leading `/` is accepted so
-    /// both `document` and the older `/document` form work.
+    /// both `document` and the older `/document` form work. The older
+    /// `api-search` and `message-api` tokens remain accepted as aliases.
     pub fn from_token(token: &str) -> Option<Self> {
         let token = token.trim();
         let token = token.strip_prefix('/').unwrap_or(token);
+        if token.eq_ignore_ascii_case("api-search") {
+            return Some(Route::ApiSearch);
+        }
+        if token.eq_ignore_ascii_case("message-api") {
+            return Some(Route::MessageApi);
+        }
         Self::ALL
             .into_iter()
             .find(|route| route.as_str().eq_ignore_ascii_case(token))
@@ -69,16 +76,18 @@ pub enum Action {
     Update,
     Execute,
     Query,
+    Create,
 }
 
 impl Action {
-    pub const ALL: [Action; 6] = [
+    pub const ALL: [Action; 7] = [
         Action::Read,
         Action::Write,
         Action::Set,
         Action::Update,
         Action::Execute,
         Action::Query,
+        Action::Create,
     ];
 
     /// The canonical token, exactly as listed in `jev.json`.
@@ -90,6 +99,7 @@ impl Action {
             Action::Update => "update",
             Action::Execute => "execute",
             Action::Query => "query",
+            Action::Create => "create",
         }
     }
 
@@ -106,7 +116,7 @@ impl Action {
     pub fn is_mutating(&self) -> bool {
         matches!(
             self,
-            Action::Write | Action::Set | Action::Update | Action::Execute
+            Action::Write | Action::Set | Action::Update | Action::Execute | Action::Create
         )
     }
 }
@@ -139,7 +149,9 @@ mod tests {
         assert_eq!(Route::from_token("cron"), Some(Route::Cron));
         assert_eq!(Route::from_token("/cron"), Some(Route::Cron));
         assert_eq!(Route::from_token("/API"), Some(Route::ApiSearch));
+        assert_eq!(Route::from_token("api-search"), Some(Route::ApiSearch));
         assert_eq!(Route::from_token("message"), Some(Route::MessageApi));
+        assert_eq!(Route::from_token("message-api"), Some(Route::MessageApi));
         assert_eq!(Route::from_token("unknown"), None);
     }
 
@@ -147,6 +159,7 @@ mod tests {
     fn action_tokens_are_case_insensitive() {
         assert_eq!(Action::from_token("read"), Some(Action::Read));
         assert_eq!(Action::from_token("EXECUTE"), Some(Action::Execute));
+        assert_eq!(Action::from_token("CREATE"), Some(Action::Create));
         assert_eq!(Action::from_token("save"), None);
     }
 
@@ -171,6 +184,7 @@ mod tests {
         assert!(allowed_on(Route::Document, Action::Write));
         assert!(allowed_on(Route::Document, Action::Query));
         assert!(allowed_on(Route::Generic, Action::Execute));
+        assert!(allowed_on(Route::Generic, Action::Create));
         assert!(allowed_on(Route::MessageApi, Action::Write));
         assert!(!allowed_on(Route::Gmail, Action::Write));
         assert!(!allowed_on(Route::ApiSearch, Action::Read));
@@ -182,7 +196,7 @@ mod tests {
         for action in Action::ALL {
             let expected = matches!(
                 action,
-                Action::Write | Action::Set | Action::Update | Action::Execute
+                Action::Write | Action::Set | Action::Update | Action::Execute | Action::Create
             );
             assert_eq!(action.is_mutating(), expected);
         }

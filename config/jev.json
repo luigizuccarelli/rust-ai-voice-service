@@ -7,16 +7,16 @@
     "call": "fn_execute(route, action, parameters)",
 
     "routes": ["cron", "gpio", "document", "gmail", "api", "generic", "message"],
-    "actions": ["read", "write", "set", "update", "execute", "query"],
+    "actions": ["read", "write", "set", "update", "execute", "query", "create"],
 
     "route_actions": {
       "cron":        ["set", "read", "update", "execute"],
       "gpio":        ["read", "set", "update"],
       "document":    ["read", "write", "update", "query"],
       "gmail":       ["read"],
-      "api-search":  ["query"],
-      "generic":     ["query", "execute"],
-      "message-api": ["read", "write", "query"]
+      "api":         ["query"],
+      "generic":     ["query", "execute", "create"],
+      "message":     ["read", "write", "query"]
     },
 
     "action_semantics": {
@@ -25,7 +25,8 @@
       "set":     "configure state: GPIO pin level, cron schedule",
       "update":  "modify or append to existing content",
       "execute": "run a command, script, or program",
-      "query":   "free-text search or question; parameters copied verbatim"
+      "query":   "free-text search or question; parameters copied verbatim",
+      "create":  "generate source code for a new program or script in any requested language"
     },
 
     "param_spec": {
@@ -46,11 +47,11 @@
         "regex": "^(?<path>[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*)$",
         "required": ["path"]
       },
-      "message-api": {
+      "message": {
         "regex": "^(?<target>[A-Za-z0-9._@:/-]+)(?:\\s+(?<body>.+))?$",
         "required": ["target"]
       },
-      "api-search": {
+      "api": {
         "regex": "^(?<query>.+)$",
         "required": ["query"]
       },
@@ -61,9 +62,9 @@
     },
 
     "regex_flags": "i",
-    "parse_policy": "The first two whitespace-delimited tokens are `route` and `action`; the remainder is `parameters`. Parse deterministically in code. For document, query in directory computing becomes query computing; write current buffer in directory programming with format markdown file name fast fourier becomes write programming/fast_fourier.md; read format rust file fast fourier from directory programming becomes read programming/fast_fourier.rs. Explicit document paths still use param_spec[document].regex. Other routes use param_spec[route].regex.",
+    "parse_policy": "The first two whitespace-delimited tokens are `route` and `action`; the remainder is `parameters`. Parse deterministically in code. For generic create, the free-text program request is copied verbatim into `query`; the requested programming language (Rust, Bash, or any other) is taken from that text. For document, query in directory computing becomes query computing; write current buffer in directory programming with format markdown file name fast fourier becomes write programming/fast_fourier.md; read format rust file fast fourier from directory programming becomes read programming/fast_fourier.rs. Explicit document paths still use param_spec[document].regex. Other routes use param_spec[route].regex.",
     "validation_policy": "Reject unless `route` is in `routes` and `action` is in `route_actions[route]`. For document query require a nonempty query; for document read/write/update require a path matching param_spec[document].regex after normalization. For other routes require every name in param_spec[route].required to resolve non-empty.",
-    "confirmation_policy": "`write`, `set`, `update`, and `execute` mutate state or run code; mark them for confirmation when any required parameter is missing or inferred.",
+    "confirmation_policy": "`write`, `set`, `update`, `execute`, and `create` mutate state, run code, or generate artifacts; mark them for confirmation when any required parameter is missing or inferred.",
     "extension": "Add a route by appending to `routes`, `route_actions`, and `param_spec`. Add an action by appending to `actions` and the routes that accept it."
   },
 
@@ -82,7 +83,7 @@
         "document": "Files, documents, and their content.",
         "gmail": "Mailbox and labels.",
         "api-search": "External web or API search.",
-        "generic": "Free-text assistant questions or shell commands.",
+        "generic": "Free-text assistant questions, code generation requests, or shell commands.",
         "message-api": "Outbound or inbound messages.",
         "none": "No route applies."
       }
@@ -98,6 +99,7 @@
         "update": "Modify or append to existing content.",
         "execute": "Run a command, script, or program.",
         "query": "Free-text search or question; only valid on `api-search`, `generic`, and `document`/`gmail`/`message-api`.",
+        "create": "Create a new program or script in any requested language; only valid on `generic`.",
         "none": "No action applies."
       }
     },
