@@ -17,6 +17,7 @@ pub struct LoadConfigParameters {
     pub typesafe_ai_url: String,
     pub typesafe_ai_token_file: String,
     pub deepgram_token_file: String,
+    pub save_to_tmp: bool,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -34,6 +35,7 @@ pub struct ConfigParameters {
     pub llm_token: String,
     pub serpapi_token: String,
     pub typesafe_ai_token: String,
+    pub save_to_tmp: bool,
 }
 
 pub trait ConfigInterface {
@@ -68,6 +70,7 @@ impl ConfigInterface for ImplConfigInterface {
             llm_token,
             serpapi_token,
             typesafe_ai_token,
+            save_to_tmp: lcp.save_to_tmp,
         };
         Ok(cp)
     }

@@ -76,14 +76,16 @@ impl FunctionCallIntefrace for FunctionCall {
                     let url = self.config.llm_url.clone();
                     let token = self.config.llm_token.clone();
                     let model = self.config.llm_model.clone();
-                    LlmOpenApi::run(query, url, token, model).await?
+                    let save = self.config.save_to_tmp.clone();
+                    LlmOpenApi::run(query, url, token, model, save).await?
                 }
                 Action::Create => {
                     let query = parameters.get("query").cloned().unwrap_or_default();
                     let url = self.config.llm_url.clone();
                     let token = self.config.llm_token.clone();
                     let model = self.config.llm_model.clone();
-                    LlmOpenApi::run(create_program_prompt(&query), url, token, model).await?
+                    let save = self.config.save_to_tmp.clone();
+                    LlmOpenApi::run(create_program_prompt(&query), url, token, model, save).await?
                 }
                 Action::Execute => temp_stub(route, action, parameters),
                 _ => "action not allowed".to_string(),

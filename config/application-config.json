@@ -12,5 +12,6 @@
   "serpapi_url": "https://serpapi.com/search",
   "typesafe_ai_url": "https://api.typesafe.ai/v1/systemone",
   "typesafe_ai_token_file": "/home/lzuccarelli/.typesafe_ai/token",
-  "deepgram_token_file": "/home/lzuccarelli/.deepgram/token"
+  "deepgram_token_file": "/home/lzuccarelli/.deepgram/token",
+  "save_to_tmp": true
 }

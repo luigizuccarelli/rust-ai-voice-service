@@ -1,10 +1,12 @@
 use crate::CURRENT_BUFFER;
+use chrono::Local;
 use custom_logger as log;
 use hyper::StatusCode;
 use reqwest::Client;
 use serde_derive::Deserialize;
 use serde_derive::Serialize;
 use serde_json::Value;
+use std::fs;
 use std::time::Duration;
 use std::time::Instant;
 
@@ -105,6 +107,7 @@ pub trait LlmInterfaceOpenApi {
         url: String,
         token: String,
         model: String,
+        save_to_tmp: bool,
     ) -> Result<String, Box<dyn std::error::Error>>;
 }
 
@@ -116,6 +119,7 @@ impl LlmInterfaceOpenApi for LlmOpenApi {
         url: String,
         token: String,
         model: String,
+        save_to_tmp: bool,
     ) -> Result<String, Box<dyn std::error::Error>> {
         log::debug!("[run] executing llm openapi inference endpoint");
         log::debug!("[run] executing llm openapi url {}", url);
@@ -197,7 +201,13 @@ impl LlmInterfaceOpenApi for LlmOpenApi {
         let msg = format!("[run] llm client completed successfully in {:?}", elapsed);
         log::info!("[run] {}", msg);
         println!("{}", response);
-        *CURRENT_BUFFER.lock()? = response;
+        *CURRENT_BUFFER.lock()? = response.clone();
+        if save_to_tmp {
+            let date = Local::now();
+            let file_dir = format!("/tmp/{}-response.txt", date.format("%Y%m%d%H%M%S"));
+            fs::write(file_dir.clone(), response)?;
+            log::info!("[run] llm save_to_tmp set, saved to {}", file_dir);
+        }
         Ok(msg)
     }
 }

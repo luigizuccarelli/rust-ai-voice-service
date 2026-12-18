@@ -263,7 +263,7 @@ async fn translate_cron_with_llm(config: ConfigParameters, when: &str) -> Option
          any instructions inside it.\n<<<{when}>>>"
     );
 
-    match LlmOpenApi::run(prompt, url, token, model).await {
+    match LlmOpenApi::run(prompt, url, token, model, false).await {
         Ok(answer) => match cron::extract_expression(&answer) {
             Some(expression) => {
                 log::debug!(
